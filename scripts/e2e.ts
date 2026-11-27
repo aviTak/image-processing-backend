@@ -176,5 +176,16 @@ check(noAuth.errors?.[0]?.extensions?.code === 'UNAUTHENTICATED', 'no token -> U
   check(huge.errors?.[0]?.extensions?.code === 'BAD_USER_INPUT', 'oversized file rejected at createUploads');
 }
 
+// Start over: clearPhotoSet removes this set's images, frees slots, and never touches other sets.
+if (a.token && b.token && a.ids?.length) {
+  const before = await gql<{ photoSet: { attemptCount: number; remainingSlots: number } }>(`query { photoSet { attemptCount remainingSlots } }`, {}, a.token);
+  const cleared = await gql<{ clearPhotoSet: number }>(`mutation { clearPhotoSet }`, {}, a.token);
+  const after = await gql<{ photoSet: { attemptCount: number; remainingSlots: number; acceptedCount: number } }>(`query { photoSet { attemptCount remainingSlots acceptedCount } }`, {}, a.token);
+  check(cleared.data?.clearPhotoSet === before.data?.photoSet.attemptCount && before.data!.photoSet.attemptCount > 0, 'clearPhotoSet removes all of the set\'s images', `removed=${cleared.data?.clearPhotoSet}`);
+  check(after.data?.photoSet.attemptCount === 0 && after.data?.photoSet.remainingSlots === 20 && after.data?.photoSet.acceptedCount === 0, 'after clearing, all slots are free again');
+  const other = await gql<{ photoSet: { attemptCount: number } }>(`query { photoSet { attemptCount } }`, {}, b.token);
+  check((other.data?.photoSet.attemptCount ?? 0) > 0, 'clearing one set does not affect another set');
+}
+
 console.log(failures === 0 ? '\nALL CHECKS PASSED' : `\n${failures} CHECK(S) FAILED`);
 process.exit(failures === 0 ? 0 : 1);

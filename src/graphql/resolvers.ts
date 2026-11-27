@@ -36,6 +36,8 @@ export const resolvers = {
 
     deleteImage: async (_: unknown, args: { id: string }, ctx: Context) =>
       images.deleteImage(requirePhotoSet(ctx), args.id),
+
+    clearPhotoSet: async (_: unknown, __: unknown, ctx: Context) => images.clearPhotoSet(requirePhotoSet(ctx)),
   },
 
   // Signed URLs are only generated when the client actually selects these fields.

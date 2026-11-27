@@ -128,6 +128,12 @@ export async function deleteImage(photoSet: PhotoSet, id: string): Promise<boole
   return true;
 }
 
+/** "Start over". Same soft-delete path as deleteImage: in-flight workers cannot resurrect rows, the reconciler removes the objects. */
+export async function clearPhotoSet(photoSet: PhotoSet): Promise<number> {
+  const res = await prisma.image.updateMany({ where: { photoSetId: photoSet.id, deletedAt: null }, data: { deletedAt: new Date() } });
+  return res.count;
+}
+
 // ---- queries ----
 
 interface Cursor {

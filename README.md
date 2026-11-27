@@ -80,6 +80,7 @@ mutation($files:[FileInput!]!) { createUploads(files:$files) { imageId url field
 mutation($id:ID!) { completeUpload(id:$id) { id status } }
 mutation($id:ID!) { retryImage(id:$id) { id status } }     # FAILED only
 mutation($id:ID!) { deleteImage(id:$id) }                  # soft delete, objects removed by the reconciler
+mutation { clearPhotoSet }                                  # "start over": soft-deletes every image of the set, frees all slots
 query { photoSet { acceptedCount attemptCount remainingSlots canContinue } }
 query($status:ImageStatus,$first:Int,$after:String) { images(status:$status, first:$first, after:$after) { items { id status rejectionReasons thumbnailUrl previewUrl } nextCursor hasMore } }
 query($ids:[ID!]!) { imagesByIds(ids:$ids) { id status rejectionReasons } }

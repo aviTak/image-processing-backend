@@ -103,4 +103,6 @@ type Mutation {
   "Only valid for FAILED images."
   retryImage(id: ID!): Image!
   deleteImage(id: ID!): Boolean!
+  "Start over: soft-deletes every image in this PhotoSet (frees all slots). Returns how many were removed."
+  clearPhotoSet: Int!
 }
