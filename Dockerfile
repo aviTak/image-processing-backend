@@ -1,5 +1,9 @@
 # Debian (glibc) base on purpose: onnxruntime-node and sharp ship glibc prebuilds; Alpine (musl) breaks them.
 FROM node:24-bookworm-slim AS build
+# Prisma detects the OpenSSL version at generate time; without openssl it falls back to 1.1.x (wrong for bookworm).
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends openssl ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci

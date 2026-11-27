@@ -1,5 +1,8 @@
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  // The Docker image is Debian bookworm (OpenSSL 3). Pin it so the engine is always generated for it,
+  // instead of relying on auto-detection in the build stage.
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
 }
 
 datasource db {
