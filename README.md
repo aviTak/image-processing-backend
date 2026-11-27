@@ -6,6 +6,9 @@ blur, face size, multiple faces), converts HEIC, and reports `ACCEPTED` / `REJEC
 **Stack:** Node 24 · TypeScript · Apollo Server 4 (Express) · Prisma · PostgreSQL · pg-boss (queue) ·
 S3-compatible storage (Railway Bucket) · sharp · YuNet face detector (ONNX Runtime).
 
+**Live demo:** https://photocheck.up.railway.app  
+**GraphQL API:** https://photocheck-server.up.railway.app/graphql (health: `/healthz`)
+
 The frontend lives in the sibling repo `image-processing-frontend`.
 
 ## How it works
@@ -152,7 +155,8 @@ attempts cap (20), similarity distance, face size ratios, blur threshold, worker
    `VITE_API_URL=https://<api-domain>/graphql` (set it *before* the build).
 4. **Bucket CORS:** run `npm run cors` once with `CORS_ORIGINS=https://<web-domain>,http://localhost:5173`
    and the production bucket credentials (browsers POST directly to the bucket).
-5. Watch memory: concurrency defaults to 2 and HEIC decode is single-threaded; raise only with RAM headroom.
+5. **Port:** Railway injects `PORT` (8080 here). The domain's target port in Settings → Networking must match it, otherwise the edge answers 502 "Application failed to respond" even though the service is healthy.
+6. Watch memory: concurrency defaults to 2 and HEIC decode is single-threaded; raise only with RAM headroom.
 
 ## Scaling notes (what I would do next)
 
