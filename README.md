@@ -20,8 +20,13 @@ Browser ── createUploads(files) ──► API ── Image rows (PENDING_UPL
    └─ completeUpload(id) ──► API: HeadObject check, status QUEUED, enqueue job (pg-boss)
                                       │
                          worker (same process, ROLE flag) runs the pipeline
+                                      │  ├─ reads original, writes processed + thumbnail ──► Bucket
+                                      │  └─ commit under advisory lock ───────────────────► Postgres
                                       │
    Browser polls imagesByIds ◄── Postgres (ACCEPTED / REJECTED + reasons)
+
+   Reconciler (pg-boss cron, every minute): re-enqueue stale QUEUED, purge abandoned
+   PENDING_UPLOAD, delete objects/rows of soft-deleted images
 ```
 
 Files never pass through the API (no multipart GraphQL): the API only hands out short-lived presigned

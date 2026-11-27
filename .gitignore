@@ -6,3 +6,6 @@ dist/
 *.log
 spikes/out/
 spikes/fixtures/
+
+# personal prep notes (not part of the submission)
+docs/
