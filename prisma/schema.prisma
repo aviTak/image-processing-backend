@@ -1,0 +1,77 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ImageStatus {
+  PENDING_UPLOAD
+  QUEUED
+  PROCESSING
+  ACCEPTED
+  REJECTED
+  FAILED
+}
+
+enum RejectionReason {
+  UNSUPPORTED_FORMAT
+  FILE_TOO_LARGE
+  FILE_TOO_SMALL
+  LOW_RESOLUTION
+  CORRUPT
+  TOO_SIMILAR
+  NO_FACE
+  MULTIPLE_FACES
+  FACE_TOO_SMALL
+  BLURRY
+  LIMIT_REACHED
+}
+
+model PhotoSet {
+  id          String   @id @default(uuid()) @db.Uuid
+  // SHA-256 (hex) of the secret token the client holds. Raw token is never stored.
+  tokenHash   String   @unique
+  minRequired Int
+  maxAccepted Int
+  maxAttempts Int
+  createdAt   DateTime
+  images      Image[]
+}
+
+model Image {
+  id               String            @id @default(uuid()) @db.Uuid
+  photoSetId       String            @db.Uuid
+  photoSet         PhotoSet          @relation(fields: [photoSetId], references: [id], onDelete: Cascade)
+  originalName     String
+  declaredMime     String
+  detectedMime     String?
+  sizeBytes        Int?
+  width            Int?
+  height           Int?
+  originalKey      String
+  // Always the normalized (re-encoded, EXIF-stripped) image. Never the untrusted original.
+  processedKey     String?
+  thumbnailKey     String?
+  sha256           String?
+  // 64-bit difference hash as 16 hex chars.
+  phash            String?
+  blurScore        Float?
+  faceCount        Int?
+  faceHeightRatio  Float?
+  status           ImageStatus       @default(PENDING_UPLOAD)
+  rejectionReasons RejectionReason[]
+  failureMessage   String?
+  attemptCount     Int               @default(0)
+  deletedAt        DateTime?
+  createdAt        DateTime
+  updatedAt        DateTime          @updatedAt
+  processedAt      DateTime?
+
+  @@index([photoSetId, status, createdAt, id])
+  @@index([photoSetId, sha256])
+  @@index([status, updatedAt])
+  @@index([deletedAt])
+}

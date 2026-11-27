@@ -1,0 +1,106 @@
+"""
+Lifecycle of an uploaded image.
+PENDING_UPLOAD -> QUEUED -> PROCESSING -> ACCEPTED | REJECTED | FAILED.
+REJECTED is a deterministic validation outcome (see rejectionReasons).
+FAILED is an infrastructure/processing failure and may be retried.
+"""
+enum ImageStatus {
+  PENDING_UPLOAD
+  QUEUED
+  PROCESSING
+  ACCEPTED
+  REJECTED
+  FAILED
+}
+
+enum RejectionReason {
+  UNSUPPORTED_FORMAT
+  FILE_TOO_LARGE
+  FILE_TOO_SMALL
+  LOW_RESOLUTION
+  CORRUPT
+  TOO_SIMILAR
+  NO_FACE
+  MULTIPLE_FACES
+  FACE_TOO_SMALL
+  BLURRY
+  LIMIT_REACHED
+}
+
+type PhotoSet {
+  id: ID!
+  minRequired: Int!
+  maxAccepted: Int!
+  maxAttempts: Int!
+  acceptedCount: Int!
+  "Non-deleted images, including rejected ones."
+  attemptCount: Int!
+  remainingSlots: Int!
+  canContinue: Boolean!
+}
+
+"Returned once on creation. The token is the only credential: send it as the x-photoset-token header."
+type PhotoSetSession {
+  photoSet: PhotoSet!
+  token: String!
+}
+
+input FileInput {
+  name: String!
+  mimeType: String!
+  sizeBytes: Int!
+}
+
+type UploadField {
+  name: String!
+  value: String!
+}
+
+"Presigned POST: send a multipart/form-data POST to url with every field first and the file last."
+type UploadTicket {
+  imageId: ID!
+  url: String!
+  fields: [UploadField!]!
+  expiresAt: String!
+}
+
+type Image {
+  id: ID!
+  originalName: String!
+  status: ImageStatus!
+  rejectionReasons: [RejectionReason!]!
+  failureMessage: String
+  width: Int
+  height: Int
+  sizeBytes: Int
+  "Small JPEG (null until processed)."
+  thumbnailUrl: String
+  "Normalized full-size image (null until processed)."
+  previewUrl: String
+  createdAt: String!
+  processedAt: String
+}
+
+type ImagePage {
+  items: [Image!]!
+  nextCursor: String
+  hasMore: Boolean!
+}
+
+type Query {
+  "The PhotoSet that owns the supplied token."
+  photoSet: PhotoSet!
+  images(status: ImageStatus, first: Int = 20, after: String): ImagePage!
+  "Batch lookup used for polling. Unknown or foreign ids are simply omitted."
+  imagesByIds(ids: [ID!]!): [Image!]!
+}
+
+type Mutation {
+  createPhotoSet: PhotoSetSession!
+  "All-or-nothing. Fails with UPLOAD_SLOTS_EXCEEDED (extensions.remaining) when the batch does not fit."
+  createUploads(files: [FileInput!]!): [UploadTicket!]!
+  completeUpload(id: ID!): Image!
+  "Only valid for FAILED images."
+  retryImage(id: ID!): Image!
+  deleteImage(id: ID!): Boolean!
+}

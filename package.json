@@ -1,0 +1,63 @@
+{
+  "name": "image-processing-backend",
+  "version": "1.0.0",
+  "description": "",
+  "main": "dist/index.js",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "build": "tsc -p tsconfig.build.json && node scripts/copy-assets.mjs",
+    "typecheck": "tsc --noEmit",
+    "prisma:deploy": "prisma migrate deploy",
+    "cors": "tsx scripts/set-bucket-cors.ts",
+    "test:int": "vitest run --config vitest.int.config.ts",
+    "e2e": "tsx scripts/e2e.ts",
+    "drill": "tsx scripts/drill-failure.ts",
+    "fixtures": "tsx spikes/fetch-fixtures.mjs && tsx scripts/make-fixtures.ts",
+    "calibrate": "tsx scripts/calibrate-blur.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aviTak/image-processing-backend.git"
+  },
+  "keywords": [],
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/aviTak/image-processing-backend/issues"
+  },
+  "homepage": "https://github.com/aviTak/image-processing-backend#readme",
+  "dependencies": {
+    "@apollo/server": "^4.13.0",
+    "@aws-sdk/client-s3": "^3.1178.0",
+    "@aws-sdk/s3-presigned-post": "^3.1178.0",
+    "@aws-sdk/s3-request-presigner": "^3.1178.0",
+    "@prisma/client": "^6.19.3",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^4.22.3",
+    "express-rate-limit": "^8.7.5",
+    "file-type": "^22.3.0",
+    "graphql": "^16.15.0",
+    "graphql-depth-limit": "^1.1.0",
+    "heic-convert": "^2.1.0",
+    "helmet": "^8.3.0",
+    "image-size": "^2.2.0",
+    "onnxruntime-node": "^1.31.1",
+    "pg-boss": "^12.40.0",
+    "piscina": "^5.3.2",
+    "sharp": "^0.35.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^4.17.25",
+    "@types/graphql-depth-limit": "^1.1.6",
+    "@types/heic-convert": "^2.1.1",
+    "@types/node": "^26.6.11",
+    "prisma": "^6.19.3",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
