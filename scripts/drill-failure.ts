@@ -52,7 +52,8 @@ const notFailed = await gql('mutation($id:ID!){retryImage(id:$id){status}}', { i
 check(notFailed.errors?.[0]?.extensions?.code === 'NOT_FOUND', 'retryImage on unknown id -> NOT_FOUND');
 
 const retry = await gql('mutation($id:ID!){retryImage(id:$id){status}}', { id }, token);
-check(retry.data?.retryImage?.status === 'QUEUED', 'retryImage moves FAILED -> QUEUED (singletonKey allows a new job)');
+// A worker may claim the retried job before the mutation returns, so QUEUED and PROCESSING are both a successful retry.
+check(['QUEUED', 'PROCESSING'].includes(retry.data?.retryImage?.status), 'retryImage moves FAILED -> QUEUED/PROCESSING (singletonKey allows a new job)', JSON.stringify(retry));
 const failedAgain = await waitFor(async () => (await prisma.image.findUniqueOrThrow({ where: { id } })).status === 'FAILED', 120_000);
 check(failedAgain, 'retried job fails again and ends FAILED (still not stuck)');
 

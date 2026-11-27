@@ -16,18 +16,16 @@ export async function startWorkers(detector: FaceDetector): Promise<void> {
         await processImage(imageId, detector);
       } catch (err) {
         log.error('processing attempt failed', { imageId, attempt: job.retryCount, ...errorFields(err) });
-        // On the last attempt record FAILED right away (the DLQ worker below is the backstop for
-        // jobs that never reach this catch, e.g. a crash or an expiry).
-        if (job.retryCount >= job.retryLimit) {
-          await markFailed(imageId, err instanceof Error ? err.message : 'Processing failed');
-        }
+        // Do NOT set FAILED here. Only the dead-letter handler below does, so a stale dead-letter
+        // message can never overwrite a later retryImage (retry is only possible once FAILED is visible,
+        // which now happens after that message was consumed).
         throw err; // lets pg-boss retry with backoff, then dead-letter
       }
     },
   );
 
-  // Dead-letter handler: a job that exhausted its retries or expired never touches Image.status by
-  // itself, so translate it into the FAILED state (idempotent).
+  // Dead-letter handler: the single place that translates an exhausted/expired job into Image.status = FAILED
+  // (idempotent; only touches QUEUED/PROCESSING rows).
   await boss.work<ProcessImageJob>(QUEUES.processImageDlq, async ([job]) => {
     if (!job) return;
     await markFailed(job.data.imageId, 'Processing failed after several attempts');
