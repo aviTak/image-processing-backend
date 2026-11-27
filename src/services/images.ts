@@ -71,7 +71,12 @@ export async function createUploads(photoSet: PhotoSet, files: FileInputData[]):
   );
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Ids are @db.Uuid columns: a malformed string must never reach Prisma (it would surface as a 500). */
+export const isUuid = (value: string): boolean => UUID_RE.test(value);
+
 async function findOwned(photoSet: PhotoSet, id: string): Promise<Image> {
+  if (!isUuid(id)) throw userError('NOT_FOUND', 'Image not found');
   // Always scoped by BOTH id and the authenticated PhotoSet: a foreign id looks exactly like a missing one.
   const image = await prisma.image.findFirst({ where: { id, photoSetId: photoSet.id, deletedAt: null } });
   if (!image) throw userError('NOT_FOUND', 'Image not found');
@@ -137,7 +142,9 @@ export function encodeCursor(image: Pick<Image, 'createdAt' | 'id'>): string {
 export function decodeCursor(raw: string): Cursor {
   try {
     const parsed = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8')) as Cursor;
-    if (typeof parsed.c !== 'string' || typeof parsed.i !== 'string' || Number.isNaN(Date.parse(parsed.c))) throw new Error();
+    if (typeof parsed.c !== 'string' || typeof parsed.i !== 'string' || Number.isNaN(Date.parse(parsed.c)) || !isUuid(parsed.i)) {
+      throw new Error();
+    }
     return parsed;
   } catch {
     throw userError('BAD_USER_INPUT', 'Invalid cursor');
@@ -165,7 +172,7 @@ export async function listImages(photoSet: PhotoSet, opts: { status?: ImageStatu
 }
 
 export async function imagesByIds(photoSet: PhotoSet, ids: string[]): Promise<Image[]> {
-  const unique = [...new Set(ids)].slice(0, 100).filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+  const unique = [...new Set(ids)].slice(0, 100).filter(isUuid);
   if (unique.length === 0) return [];
   return prisma.image.findMany({
     where: { id: { in: unique }, photoSetId: photoSet.id, deletedAt: null },

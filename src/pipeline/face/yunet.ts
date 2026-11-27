@@ -1,4 +1,4 @@
-import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import * as ort from 'onnxruntime-node';
 import type { Face } from '../types.ts';
@@ -76,7 +76,8 @@ export class YuNetDetector implements FaceDetector {
 
   constructor(
     private readonly options: YuNetOptions,
-    private readonly modelPath = path.resolve(process.cwd(), 'models/face_detection_yunet_2023mar.onnx'),
+    // Resolved from this file (src/ or dist/ -> project root), not from the process working directory.
+    private readonly modelPath = fileURLToPath(new URL('../../../models/face_detection_yunet_2023mar.onnx', import.meta.url)),
   ) {}
 
   private getSession() {

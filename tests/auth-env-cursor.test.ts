@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { generateToken, hashToken, isPlausibleToken, tokensMatch } from '../src/auth/token.ts';
 import { parseEnv } from '../src/config/env.ts';
-import { decodeCursor, encodeCursor } from '../src/services/images.ts';
+import { decodeCursor, encodeCursor, isUuid } from '../src/services/images.ts';
 
 describe('tokens', () => {
   it('generates unguessable url-safe tokens and stable hashes', () => {
@@ -27,6 +27,16 @@ describe('cursor', () => {
   it('round-trips (createdAt, id)', () => {
     const img = { createdAt: new Date('2026-01-02T03:04:05.678Z'), id: '3b444cbd-164d-4b1d-a685-6ccf0176b8a4' };
     expect(decodeCursor(encodeCursor(img))).toEqual({ c: '2026-01-02T03:04:05.678Z', i: img.id });
+  });
+  it('rejects a cursor whose id is not a UUID (it would crash the uuid column comparison)', () => {
+    const forged = Buffer.from(JSON.stringify({ c: new Date().toISOString(), i: 'abc' })).toString('base64url');
+    expect(() => decodeCursor(forged)).toThrow(/Invalid cursor/);
+  });
+  it('isUuid accepts real UUIDs only', () => {
+    expect(isUuid('3b444cbd-164d-4b1d-a685-6ccf0176b8a4')).toBe(true);
+    for (const bad of ['abc', '', '3b444cbd164d4b1da6856ccf0176b8a4', "3b444cbd-164d-4b1d-a685-6ccf0176b8a4'; DROP TABLE", '../etc/passwd']) {
+      expect(isUuid(bad), bad).toBe(false);
+    }
   });
   it('rejects garbage', () => {
     expect(() => decodeCursor('not-a-cursor')).toThrow();

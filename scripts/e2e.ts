@@ -137,6 +137,18 @@ if (a.ids?.length && b.token) {
   const del = await gql(`mutation($id:ID!){ deleteImage(id:$id) }`, { id: a.ids[0] }, b.token);
   check(del.errors?.[0]?.extensions?.code === 'NOT_FOUND', 'IDOR: deleteImage on foreign id -> NOT_FOUND');
 }
+// Malformed ids/cursors must be client errors, never a 500.
+if (b.token) {
+  for (const op of ['completeUpload', 'retryImage'] as const) {
+    const r = await gql(`mutation($id:ID!){ ${op}(id:$id){ id } }`, { id: 'abc' }, b.token);
+    check(r.errors?.[0]?.extensions?.code === 'NOT_FOUND', `${op} with a non-UUID id -> NOT_FOUND (not 500)`, JSON.stringify(r.errors?.[0]?.extensions));
+  }
+  const del = await gql(`mutation($id:ID!){ deleteImage(id:$id) }`, { id: "x'; DROP TABLE" }, b.token);
+  check(del.errors?.[0]?.extensions?.code === 'NOT_FOUND', 'deleteImage with a hostile id string -> NOT_FOUND');
+  const forged = Buffer.from(JSON.stringify({ c: new Date().toISOString(), i: 'abc' })).toString('base64url');
+  const cur = await gql(`query($a:String){ images(after:$a){ items{ id } } }`, { a: forged }, b.token);
+  check(cur.errors?.[0]?.extensions?.code === 'BAD_USER_INPUT', 'forged cursor -> BAD_USER_INPUT (not 500)', JSON.stringify(cur.errors?.[0]?.extensions));
+}
 const noAuth = await gql(`query { photoSet { id } }`);
 check(noAuth.errors?.[0]?.extensions?.code === 'UNAUTHENTICATED', 'no token -> UNAUTHENTICATED');
 

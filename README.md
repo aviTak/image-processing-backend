@@ -116,10 +116,10 @@ npm run dev                 # http://localhost:4000/graphql , health: /healthz
 
 ```bash
 npm run typecheck
-npm test                    # 40 unit tests (hashing, blur, YuNet decode/NMS, rules, validation, cursor, env)
+npm test                    # 42 unit tests (hashing, blur, YuNet decode/NMS, rules, validation, cursor, uuid, env)
 npm run test:int            # concurrency + reconciler against the real DB (stop `npm run dev` first)
 npm run fixtures            # one-off: downloads public-domain portraits (Wikimedia) and generates QA images
-npm run e2e                 # needs `npm run dev`; 28 end-to-end checks through the real API + bucket
+npm run e2e                 # needs `npm run dev`; 32 end-to-end checks through the real API + bucket
 npm run drill               # needs `npm run dev`; retries -> dead-letter -> FAILED -> retry -> delete -> cleanup
 ```
 
